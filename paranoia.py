@@ -5,6 +5,7 @@ import mmap
 import os
 import stat
 import sys
+import sysconfig
 import argparse
 import gzip
 import json
@@ -13,6 +14,7 @@ import tempfile
 from collections import Counter, deque
 from contextlib import ExitStack, contextmanager
 from decimal import Decimal, localcontext
+from fractions import Fraction
 from functools import lru_cache, partial
 
 MAX_CHUNK_SIZE = 10 * 1024 * 1024
@@ -25,6 +27,15 @@ CONTEXT_COUNT_PRODUCTS = (1,) + tuple(count ** count for count in range(1, CONTE
 ENTROPY_TABLE_MAX_SIZE = 4096
 PRINTABLE_BYTES = bytes(byte if 32 <= byte <= 126 else ord(".") for byte in range(256))
 LOG_PLACES = 18
+FLOAT_FAST_PATH = (
+    sys.implementation.name == "cpython"
+    and sys.version_info[:2] == (3, 14)
+    and sys.platform == "win32"
+    and sysconfig.get_platform() in {"win-amd64", "mingw_x86_64_ucrt_gnu"}
+    and sys.maxsize > 2**32
+    and (sys.float_info.radix, sys.float_info.mant_dig, sys.float_info.max_exp, sys.float_info.rounds)
+    == (2, 53, 1024, 1)
+)
 
 def calculate_entropy(data):
     if not data:
@@ -63,6 +74,62 @@ def log_bounds(value, places):
         upper = int(rounded.next_plus().scaleb(places)) + 1
     assert upper - lower <= 2
     return lower, upper
+
+def log2_bounds(value):
+    lo, hi = log_bounds(value, LOG_PLACES)
+    lo2, hi2 = log_bounds(2, LOG_PLACES)
+    return Fraction(lo, hi2), Fraction(hi, lo2)
+
+@lru_cache(maxsize=1)
+def uniform_entropy_error():
+    error = Fraction(0)
+    for symbols in range(2, 257):
+        lo, hi = log2_bounds(symbols)
+        observed = Fraction(math.log2(symbols))
+        error = max(error, observed - lo, hi - observed)
+    return error
+
+@lru_cache(maxsize=16)
+def entropy_error(size):
+    size_lo, size_hi = log_bounds(size, LOG_PLACES)
+    ln2_lo, ln2_hi = log_bounds(2, LOG_PLACES)
+    error = Fraction(0)
+    for count, term in enumerate(entropy_terms(size)[1:], 1):
+        count_lo, count_hi = log_bounds(count, LOG_PLACES)
+        lo = Fraction(max(0, size_lo - count_hi), ln2_hi)
+        hi = Fraction(size_hi - count_lo, ln2_lo)
+        observed = Fraction(term) / count
+        error = max(error, observed - lo, hi - observed)
+    if error > 1:
+        return None
+    # Weighted term errors sum to at most n*error. The nonnegative terms
+    # sum to at most 9*n. Bound fsum and the final division by full ulps.
+    rounding = Fraction(math.ulp(16.0 * size)) / size + Fraction(math.ulp(16.0))
+    return max(error + rounding, uniform_entropy_error())
+
+def outward_float(value, upper):
+    rounded = float(value)
+    if upper:
+        while Fraction(rounded) < value:
+            rounded = math.nextafter(rounded, math.inf)
+    else:
+        while Fraction(rounded) > value:
+            rounded = math.nextafter(rounded, -math.inf)
+    return rounded
+
+@lru_cache(maxsize=512)
+def fast_threshold(size, threshold, normalized):
+    if not FLOAT_FAST_PATH or not 1 < size <= ENTROPY_TABLE_MAX_SIZE:
+        return None
+    error = entropy_error(size)
+    if error is None:
+        return None
+    value = Fraction(float(threshold))
+    lower = upper = value
+    if normalized:
+        lo, hi = log2_bounds(min(size, 256))
+        lower, upper = value * lo / 8, value * hi / 8
+    return outward_float(lower - error, False), outward_float(upper + error, True)
 
 def weighted_log(count):
     return count * log_bounds(count, LOG_PLACES)[0]
@@ -125,21 +192,32 @@ def resolve_threshold(frequencies, numerator, denominator, base):
             return False
         places *= 2
 
-def matched_entropy(counts, size, terms, enclosure, weighted_terms=None):
+def integer_threshold_match(frequencies, size, enclosure, use_table):
+    start, error, limit_lower, limit_upper, numerator, denominator, base = enclosure
+    lookup = weighted_log_table(size).__getitem__ if use_table else weighted_log
+    center = start - sum(map(lookup, frequencies))
+    # Both n*ln(n) and sum(c*ln(c)) have width at most 2*n.
+    if center - error >= limit_upper:
+        return True
+    if center + error < limit_lower:
+        return False
+    return resolve_threshold(tuple(sorted(frequencies)), numerator, denominator, base)
+
+def matched_entropy(counts, size, terms, enclosure, fast=None):
     frequencies = [count for count in counts if count]
     if enclosure is not None:
         # Positive thresholds require variation, including when a one-byte Hmax is zero.
         if len(frequencies) == 1:
             return None
-        start, error, limit_lower, limit_upper, numerator, denominator, base = enclosure
-        logarithms = map(weighted_terms.__getitem__ if weighted_terms is not None else weighted_log, frequencies)
-        center = start - sum(logarithms)
-        # Both n*ln(n) and sum(c*ln(c)) have width at most 2*n.
-        if center - error < limit_upper:
-            if center + error < limit_lower:
+        if fast is not None:
+            entropy = entropy_from_frequencies(frequencies, size, terms)
+            if entropy >= fast[1]:
+                return entropy
+            if entropy < fast[0]:
                 return None
-            if not resolve_threshold(tuple(sorted(frequencies)), numerator, denominator, base):
-                return None
+            return entropy if integer_threshold_match(frequencies, size, enclosure, True) else None
+        if not integer_threshold_match(frequencies, size, enclosure, terms is not None):
+            return None
     return entropy_from_frequencies(frequencies, size, terms)
 
 def printable(data, max_len=CONTEXT_SIZE):
@@ -238,17 +316,16 @@ def scan_block_rolling_generator(
     max_start = len(block) - chunk_size
     raw_threshold = threshold if auto_threshold is None else auto_threshold
     full_enclosure = None
-    weighted_terms = None
+    fast = None
     if max_start >= 0 and raw_threshold:
         full_enclosure = threshold_enclosure(chunk_size, raw_threshold, auto_threshold is not None)
-        if chunk_size <= ENTROPY_TABLE_MAX_SIZE:
-            weighted_terms = weighted_log_table(chunk_size)
+        fast = fast_threshold(chunk_size, raw_threshold, auto_threshold is not None)
 
     if max_start >= 0 and actual_step == chunk_size:
         terms = entropy_terms(chunk_size)
         for offset in range(0, max_start + 1, actual_step):
             counts = Counter(block[offset:offset + chunk_size])
-            entropy = matched_entropy(counts.values(), chunk_size, terms, full_enclosure, weighted_terms)
+            entropy = matched_entropy(counts.values(), chunk_size, terms, full_enclosure, fast)
             if entropy is not None:
                 yield make_hit(offset, chunk_size, entropy)
     elif max_start >= 0:
@@ -256,7 +333,7 @@ def scan_block_rolling_generator(
         counts = [0] * 256
         for b in block[:chunk_size]:
             counts[b] += 1
-        entropy = matched_entropy(counts, chunk_size, terms, full_enclosure, weighted_terms)
+        entropy = matched_entropy(counts, chunk_size, terms, full_enclosure, fast)
         if entropy is not None:
             yield make_hit(0, chunk_size, entropy)
 
@@ -267,7 +344,7 @@ def scan_block_rolling_generator(
             for i in range(offset + chunk_size - actual_step, offset + chunk_size):
                 new_byte = block[i]
                 counts[new_byte] += 1
-            entropy = matched_entropy(counts, chunk_size, terms, full_enclosure, weighted_terms)
+            entropy = matched_entropy(counts, chunk_size, terms, full_enclosure, fast)
             if entropy is not None:
                 yield make_hit(offset, chunk_size, entropy)
 
