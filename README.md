@@ -62,7 +62,7 @@ The CLI interprets thresholds as Python binary64 values and uses that value for 
 python paranoia.py firmware.bin -c 256 -s 64 -t 6
 ```
 
-Start here for a broad scan of executables and longer regions. This profile found all nine labeled insertions of at least 256 bytes, and 13 of 23 insertions overall, in the [validation corpus](REAL_WORLD_VALIDATION.md).
+Start here for a broad scan of executables and longer regions. This profile found all nine labeled insertions of at least 256 bytes, and 13 of 23 insertions overall, in the [validation corpus](docs/VALIDATION.md).
 
 **Short high-entropy regions**
 
@@ -79,8 +79,6 @@ python paranoia.py firmware.bin --auto -s 16 -t 6
 ```
 
 This found all 23 insertions, marked 1.426% of labeled background, and had median start and end errors of 57 and 56 bytes. Denser sampling and overlap increase coverage, output volume, and the amount of neighboring material included in merged regions. Treat the profiles as starting points and tune them to the input and the region sizes of interest.
-
-The validation report includes the summary tables. The generated corpus and raw validation JSON are local test artifacts.
 
 ## Reading the output
 
@@ -115,7 +113,7 @@ JSON reports individual windows. For the same file with `--json --max-hits 1`, t
 Run from the project directory. Tests use the standard library and generate their own inputs.
 
 ```bash
-python -B -m unittest -v test_paranoia tests.test_final_audit tests.test_performance_recovery
+python -B -m unittest -v tests.test_paranoia tests.test_final_audit tests.test_performance_recovery
 python -B -m unittest -v tests.test_cli_release
 python -B -m tests.test_differential --seed 0x504152414E4F4941 --cases 10000
 ```

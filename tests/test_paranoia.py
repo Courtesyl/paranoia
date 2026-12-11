@@ -17,7 +17,8 @@ from unittest.mock import patch
 from tests import reference_scanner
 
 sys.dont_write_bytecode = True
-module_path = Path(os.environ.get("PARANOIA_TEST_FILE", Path(__file__).with_name("paranoia.py")))
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+module_path = Path(os.environ.get("PARANOIA_TEST_FILE", PROJECT_ROOT / "paranoia.py"))
 spec = importlib.util.spec_from_file_location("paranoia", module_path)
 paranoia = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(paranoia)
@@ -60,7 +61,7 @@ class ShortReads(io.BytesIO):
 
 class ParanoiaChecks(unittest.TestCase):
     def setUp(self):
-        temp = tempfile.TemporaryDirectory(prefix="paranoia-check-", dir=Path(__file__).parent)
+        temp = tempfile.TemporaryDirectory(prefix="paranoia-check-", dir=PROJECT_ROOT)
         self.addCleanup(temp.cleanup)
         self.path = Path(temp.name) / "input.bin"
         self.output = Path(temp.name) / "output.txt"
