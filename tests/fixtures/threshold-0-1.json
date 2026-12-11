@@ -1,0 +1,134 @@
+{
+  "seed": 5782993836960598337,
+  "case": {
+    "label": "threshold-0-1",
+    "seed": 5782993836960598337,
+    "chunk": 3,
+    "step": 3,
+    "threshold": 0.9182958340544896,
+    "auto": false
+  },
+  "category": "floating_point",
+  "fixture": "threshold-0-1.bin",
+  "minimized_fixture": "threshold-0-1.min.bin",
+  "input_hex": "414142",
+  "minimized_hex": "414100",
+  "original": {
+    "expected": [
+      [
+        0,
+        3,
+        0.9182958340544896,
+        false,
+        null
+      ]
+    ],
+    "mmap": [],
+    "streaming": [],
+    "first_mmap_difference": {
+      "index": 0,
+      "expected": [
+        0,
+        3,
+        0.9182958340544896,
+        false,
+        null
+      ],
+      "actual": null
+    },
+    "first_streaming_difference": {
+      "index": 0,
+      "expected": [
+        0,
+        3,
+        0.9182958340544896,
+        false,
+        null
+      ],
+      "actual": null
+    },
+    "numeric_boundary": {
+      "window": [
+        0,
+        3,
+        false,
+        null
+      ],
+      "precise_entropy": "0.9182958340544895147870722772811498420931477410258143937890859878744314",
+      "precise_threshold": "0.918295834054489557018996492843143641948699951171875",
+      "mmap_before_threshold": [
+        0,
+        3,
+        0.9182958340544894,
+        false,
+        null
+      ],
+      "reference_before_threshold": [
+        0,
+        3,
+        0.9182958340544896,
+        false,
+        null
+      ]
+    }
+  },
+  "minimized": {
+    "expected": [
+      [
+        0,
+        3,
+        0.9182958340544896,
+        false,
+        null
+      ]
+    ],
+    "mmap": [],
+    "streaming": [],
+    "first_mmap_difference": {
+      "index": 0,
+      "expected": [
+        0,
+        3,
+        0.9182958340544896,
+        false,
+        null
+      ],
+      "actual": null
+    },
+    "first_streaming_difference": {
+      "index": 0,
+      "expected": [
+        0,
+        3,
+        0.9182958340544896,
+        false,
+        null
+      ],
+      "actual": null
+    },
+    "numeric_boundary": {
+      "window": [
+        0,
+        3,
+        false,
+        null
+      ],
+      "precise_entropy": "0.9182958340544895147870722772811498420931477410258143937890859878744314",
+      "precise_threshold": "0.918295834054489557018996492843143641948699951171875",
+      "mmap_before_threshold": [
+        0,
+        3,
+        0.9182958340544894,
+        false,
+        null
+      ],
+      "reference_before_threshold": [
+        0,
+        3,
+        0.9182958340544896,
+        false,
+        null
+      ]
+    }
+  }
+}

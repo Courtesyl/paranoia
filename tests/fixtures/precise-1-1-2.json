@@ -1,0 +1,106 @@
+{
+  "seed": 5782993836960598337,
+  "case": {
+    "label": "precise-1-1-2",
+    "seed": 5782993836960598337,
+    "chunk": 5,
+    "step": 5,
+    "threshold": 3.345325280632413,
+    "auto": true
+  },
+  "category": "numeric_decision",
+  "fixture": "precise-1-1-2.bin",
+  "minimized_fixture": "precise-1-1-2.min.bin",
+  "input_hex": "4141414242",
+  "minimized_hex": "4141414242",
+  "original": {
+    "expected": [],
+    "mmap": [
+      [
+        0,
+        5,
+        0.9709505944546688,
+        false,
+        null
+      ]
+    ],
+    "streaming": [
+      [
+        0,
+        5,
+        0.9709505944546688,
+        false,
+        null
+      ]
+    ],
+    "first_mmap_difference": {
+      "index": 0,
+      "expected": null,
+      "actual": [
+        0,
+        5,
+        0.9709505944546688,
+        false,
+        null
+      ]
+    },
+    "first_streaming_difference": {
+      "index": 0,
+      "expected": null,
+      "actual": [
+        0,
+        5,
+        0.9709505944546688,
+        false,
+        null
+      ]
+    },
+    "precise_entropy": "0.9709505944546686389980760631207002706089427484090919757813048030912759",
+    "precise_threshold": "0.9709505944546687459222529814407245287235868382722221438196829660558163"
+  },
+  "minimized": {
+    "expected": [],
+    "mmap": [
+      [
+        0,
+        5,
+        0.9709505944546688,
+        false,
+        null
+      ]
+    ],
+    "streaming": [
+      [
+        0,
+        5,
+        0.9709505944546688,
+        false,
+        null
+      ]
+    ],
+    "first_mmap_difference": {
+      "index": 0,
+      "expected": null,
+      "actual": [
+        0,
+        5,
+        0.9709505944546688,
+        false,
+        null
+      ]
+    },
+    "first_streaming_difference": {
+      "index": 0,
+      "expected": null,
+      "actual": [
+        0,
+        5,
+        0.9709505944546688,
+        false,
+        null
+      ]
+    },
+    "precise_entropy": "0.9709505944546686389980760631207002706089427484090919757813048030912759",
+    "precise_threshold": "0.9709505944546687459222529814407245287235868382722221438196829660558163"
+  }
+}
