@@ -28,7 +28,7 @@ jobs:
           python-version: '3.14'
           architecture: x64
       - name: Regression tests
-        run: python -B -m unittest -v test_paranoia tests.test_final_audit tests.test_performance_recovery
+        run: python -B -m unittest -v tests.test_paranoia tests.test_final_audit tests.test_performance_recovery
       - name: CLI and exact fallback smoke tests
         run: python -B -m unittest -v tests.test_cli_release
       - name: Differential tests
