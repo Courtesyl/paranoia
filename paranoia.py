@@ -17,6 +17,7 @@ from decimal import Decimal, localcontext
 from fractions import Fraction
 from functools import lru_cache, partial
 
+VERSION = "1.0.0"
 MAX_CHUNK_SIZE = 10 * 1024 * 1024
 DEFAULT_SCALES = [32, 64, 128, 256]
 STREAM_BLOCK_SIZE = 1024 * 1024
@@ -706,7 +707,7 @@ def scan_file(args):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="'Paranoia' Entropy Scanner v1 - rolling histogram, true streaming merge, JSON limit",
+        description=f"Paranoia Entropy Scanner {VERSION} - find high-entropy regions in binary data.",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter
     )
     parser.add_argument("path", help="Path to file or '-' for stdin")
@@ -725,7 +726,7 @@ def main():
     parser.add_argument("--json", action="store_true", help="Machine-readable JSON output")
     parser.add_argument("--max-hits", type=int, default=DEFAULT_MAX_HITS,
                         help="Maximum JSON hits, shared across all window sizes (0 for unlimited)")
-    parser.add_argument("--version", action="version", version="'Paranoia' v1 (MIT)")
+    parser.add_argument("--version", action="version", version=f"'Paranoia' v{VERSION} (MIT)")
 
     args = parser.parse_args()
     if args.max_hits < 0:

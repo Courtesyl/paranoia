@@ -1,0 +1,25 @@
+# Python and local build output
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+/.coverage
+/build/
+/dist/
+
+# Scanner inputs and generated artifacts
+*.bin
+*.exe
+*.dll
+*.elf
+*.so
+*.json.gz
+*.tmp
+*.part
+/report.json
+/report.txt
+/differential-findings/
+/REAL_WORLD_VALIDATION_DATA.json
+
+# Keep the small regression fixtures, including their binary inputs.
+!tests/fixtures/*.bin

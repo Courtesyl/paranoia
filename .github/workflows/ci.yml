@@ -1,0 +1,35 @@
+name: Paranoia CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / Python 3.14 x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, ubuntu-24.04]
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6.2.0
+        with:
+          python-version: '3.14'
+          architecture: x64
+      - name: Regression tests
+        run: python -B -m unittest -v test_paranoia tests.test_final_audit tests.test_performance_recovery
+      - name: CLI and exact fallback smoke tests
+        run: python -B -m unittest -v tests.test_cli_release
+      - name: Differential tests
+        run: python -B -m tests.test_differential --seed 0x504152414E4F4941 --cases 10000
